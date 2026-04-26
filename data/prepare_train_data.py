@@ -69,12 +69,12 @@ def main():
 
     global data_loader
 
-        from aerial_raw_loader import aerial_raw_loader
-        data_loader = aerial_raw_loader(args.dataset_dir,
-                                        img_height=args.img_height,
-                                        img_width=args.img_width,
-                                        seq_length=args.seq_length,
-                                        frame_offset=args.frame_offset)
+    from aerial_raw_loader import aerial_raw_loader
+    data_loader = aerial_raw_loader(args.dataset_dir,
+                                    img_height=args.img_height,
+                                    img_width=args.img_width,
+                                    seq_length=args.seq_length,
+                                    frame_offset=args.frame_offset)
 
     Parallel(n_jobs=args.num_threads)(delayed(dump_example)(n, args) for n in range(0, data_loader.num_train, 10))
 

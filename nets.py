@@ -43,16 +43,31 @@ def build_res_net_encoder18(inputs, name):
     return Model(inputs=input_layer, outputs=[econv1, econv2, econv3, econv4, econv5])
 
 
-def shared_encoder(inputs):
-    name = "encoder"
+global_depth_encoder_model = None
+global_pose_encoder_model = None
+
+def depth_encoder(inputs):
+    name = "depth_encoder"
     with tf.name_scope(name):
-        global global_shared_encoder_model
-        if global_shared_encoder_model is not None:
-            return global_shared_encoder_model
-        print("build_res_net_encoder18")
+        global global_depth_encoder_model
+        if global_depth_encoder_model is not None:
+            return global_depth_encoder_model
+        print("build_res_net_encoder18 depth")
         model = build_res_net_encoder18(inputs, name)
 
-        global_shared_encoder_model = model
+        global_depth_encoder_model = model
+    return model
+
+def pose_encoder(inputs):
+    name = "pose_encoder"
+    with tf.name_scope(name):
+        global global_pose_encoder_model
+        if global_pose_encoder_model is not None:
+            return global_pose_encoder_model
+        print("build_res_net_encoder18 pose")
+        model = build_res_net_encoder18(inputs, name)
+
+        global_pose_encoder_model = model
     return model
 
 def build_enet_disp_net(input_image):
@@ -85,19 +100,19 @@ def build_pose_net_decoder(inputs):
 
 def pose_net_new(image_1, image_2):
     # ENCODING
-    _,_,_,_,deph_feature_map_image_1 = shared_encoder(image_1)(image_1)
-    _,_,_,_,deph_feature_map_image_2 = shared_encoder(image_2)(image_2)
+    _,_,_,_,deph_feature_map_image_1 = pose_encoder(image_1)(image_1)
+    _,_,_,_,deph_feature_map_image_2 = pose_encoder(image_2)(image_2)
     inputs = Concatenate(axis=3)([deph_feature_map_image_1,deph_feature_map_image_2])
     return build_pose_net_decoder(inputs)(inputs)
 
 def pose_net(tgt_image, src_image_stack, num_source):
     # ENCODING
-    _,_,_,_,deph_feature_map_tgt_image = shared_encoder(tgt_image)(tgt_image)
+    _,_,_,_,deph_feature_map_tgt_image = pose_encoder(tgt_image)(tgt_image)
 
     deph_feature_src_maps=[]
     for i in range(num_source):    
         src_image = src_image_stack[:, :, :, i*3:(i+1)*3]
-        _,_,_,_,deph_feature_map_src_image = shared_encoder(src_image)(src_image)
+        _,_,_,_,deph_feature_map_src_image = pose_encoder(src_image)(src_image)
         deph_feature_src_maps.append(deph_feature_map_src_image)
 
     name = "pose_prediction"
@@ -122,9 +137,9 @@ def pose_net(tgt_image, src_image_stack, num_source):
 
 def pose_net_old(src_image1, tgt_image, src_image2):
     # ENCODING
-    _, _, _, _, deph_feature_map_src_image1 = shared_encoder(src_image1)(src_image1)
-    _, _, _, _, deph_feature_map_tgt_image = shared_encoder(tgt_image)(tgt_image)
-    _, _, _, _, deph_feature_map_src_image2 = shared_encoder(src_image2)(src_image2)
+    _, _, _, _, deph_feature_map_src_image1 = pose_encoder(src_image1)(src_image1)
+    _, _, _, _, deph_feature_map_tgt_image = pose_encoder(tgt_image)(tgt_image)
+    _, _, _, _, deph_feature_map_src_image2 = pose_encoder(src_image2)(src_image2)
     name = "pose_prediction"
     with tf.name_scope(name):
         # DECODING
@@ -141,7 +156,7 @@ def pose_net_old(src_image1, tgt_image, src_image2):
 
 def disp_net(input_image):
     # ENCODING
-    skip1, skip2, skip3, skip4, econv5 = shared_encoder(input_image)(input_image)
+    skip1, skip2, skip3, skip4, econv5 = depth_encoder(input_image)(input_image)
     name = "depth_prediction"
     with tf.name_scope("depth_prediction"):
         # DECODING
