@@ -20,7 +20,6 @@ checkpoints_scaled/
 checkpoints_real/
 checkpoints_3hr/
 dummy_dataset/
-uav_dataset_repo/
 venv/
 training_3hr_logs.txt
 training_comprehensive_logs.txt
